@@ -18,18 +18,18 @@ export function Repositories() {
 
   useEffect(() => {
     setAdditionalRepositories([]);
-    setNextCursor(data?.has_more ? data.page + 1 : null);
+    setNextPageNumber(data?.has_more ? data.page + 1 : null);
     setLoadMoreError(null);
   }, [data]);
 
   async function handleLoadMore() {
-    if (!nextCursor || loadingMore) return;
+    if (!nextPageNumber || loadingMore) return;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const nextPage = await getRepositories(nextCursor);
+      const nextPage = await getRepositories(nextPageNumber);
       setAdditionalRepositories((current) => [...current, ...(nextPage.repositories || [])]);
-      setNextCursor(nextPage.has_more ? nextPage.page + 1 : null);
+      setNextPageNumber(nextPage.has_more ? nextPage.page + 1 : null);
     } catch (err) {
       setLoadMoreError(err);
     } finally {
@@ -98,7 +98,7 @@ export function Repositories() {
         </div>
       )}
       {loadMoreError && <ErrorState message={loadMoreError.message} onRetry={handleLoadMore} />}
-      {nextCursor && (
+      {nextPageNumber && (
         <button type="button" onClick={handleLoadMore} disabled={loadingMore}>
           {loadingMore ? "Loading..." : "Load more repositories"}
         </button>
