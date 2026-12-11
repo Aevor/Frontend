@@ -1,69 +1,34 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { getSyncStatus, triggerSync } from "../api/sync";
-
-const POLL_INTERVAL_MS = 3000;
-
-function formatRelativeTime(isoString) {
-  if (!isoString) return null;
-  const minutes = Math.floor((Date.now() - new Date(isoString).getTime()) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
-}
+import { useCallback, useEffect, useRef, useState } from "react";
+import { triggerSync } from "../api/sync";
 
 export function useSyncStatus() {
-  const [status, setStatus] = useState("idle");
-  const [lastSyncedAt, setLastSyncedAt] = useState(null);
-  const intervalRef = useRef(null);
-  const requestId = useRef(0);
+  const [results, setResults] = useState({});
+  const inFlight = useRef(new Set());
   const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
-  const stopPolling = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
+  const startSync = useCallback(async (repositoryId, resource) => {
+    const key = `${repositoryId}:${resource}`;
+    if (inFlight.current.has(key)) return;
+    inFlight.current.add(key);
+    setResults((current) => ({ ...current, [key]: { status: "syncing" } }));
+    try {
+      const data = await triggerSync(repositoryId, resource);
+      if (mounted.current) setResults((current) => ({ ...current, [key]: { status: "success", data } }));
+    } catch (error) {
+      if (mounted.current) setResults((current) => ({ ...current, [key]: {
+        status: "error",
+        message: error.status === 429 ? "GitHub rate limit reached. Try again later."
+          : error.status === 401 || error.status === 403 ? "Authorization failed. Check your session and repository access."
+          : "Sync failed. Try again.",
+      } }));
+    } finally {
+      inFlight.current.delete(key);
     }
   }, []);
 
-  const checkStatus = useCallback(() => {
-    const currentRequest = ++requestId.current;
-    getSyncStatus()
-      .then((data) => {
-        if (!mounted.current || currentRequest !== requestId.current) return;
-        setStatus(data.status);
-        setLastSyncedAt(data.lastSyncedAt);
-        if (data.status !== "syncing") stopPolling();
-      })
-      .catch(() => {
-        if (!mounted.current || currentRequest !== requestId.current) return;
-        setStatus("error");
-        stopPolling();
-      });
-  }, [stopPolling]);
-
-  const startSync = useCallback(() => {
-    stopPolling();
-    ++requestId.current;
-    setStatus("syncing");
-    triggerSync()
-      .then(() => {
-        if (!mounted.current) return;
-        intervalRef.current = setInterval(checkStatus, POLL_INTERVAL_MS);
-        checkStatus();
-      })
-      .catch(() => {
-        if (mounted.current) setStatus("error");
-      });
-  }, [checkStatus, stopPolling]);
-
-  useEffect(() => {
-    mounted.current = true;
-    checkStatus();
-    return () => {
-      mounted.current = false;
-      stopPolling();
-    };
-  }, [checkStatus, stopPolling]);
-
-  return { status, lastSyncedLabel: formatRelativeTime(lastSyncedAt), startSync };
+  return { results, startSync };
 }
