@@ -30,3 +30,9 @@ calls clone and then index because Platform does not register a /prepare route.
 The sync selector calls the repository-scoped issues, pull-requests and commits
 sync endpoints. It displays the returned count and does not poll fictional
 global endpoints. Tests mock the API and do not need GitHub or Gemini keys.
+
+## Session and issue details
+
+Requires Platform PR #126 (deploy both contracts together). OAuth redirects with a short-lived code, exchanges it through POST /auth/session/exchange, and removes the query before waiting for the response. The API token stays in local storage for bearer authentication. Confirmed session expiry and sign-out clear local credentials; server-side token revocation is not provided. Do not log callback query strings. Mock mode has an explicit local sign-in button.
+
+Recommendations now link by selected_repository_id and issue_number. The detail page fetches one actual issue from GET /repositories/:id/issues/:number and renders only returned fields. Unranked synced candidates do not display fabricated skill scores or difficulty. Invalid or missing GitHub URLs are never linked.

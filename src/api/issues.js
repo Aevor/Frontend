@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { ApiError, apiClient } from "./client";
 import { mockAnalysis, mockGenerated, mockProposal } from "./mocks/issues";
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "true";
@@ -35,4 +35,23 @@ export function generateChanges(repositoryId, issueID) {
     return Promise.resolve(mockGenerated);
   }
   return apiClient.post(`/repositories/${repositoryId}/issues/${issueID}/generate-changes`);
+}
+
+export async function getIssueDetails(repositoryId, issueNumber) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(repositoryId || "") ||
+      !Number.isSafeInteger(Number(issueNumber)) || Number(issueNumber) < 1 || !/^\d+$/.test(String(issueNumber))) {
+    throw new ApiError("Issue identifiers unavailable", 404, null);
+  }
+  if (USE_MOCKS) {
+    const { mockRecommendations } = await import("./mocks/recommendations");
+    const fixture = mockRecommendations.find((r) => r.selected_repository_id === repositoryId && r.issue_number === Number(issueNumber));
+    if (!fixture) throw new ApiError("Issue not found", 404, null);
+    return { ...fixture, author_login: fixture.author, state: "open" };
+  }
+  return apiClient.get(`/repositories/${repositoryId}/issues/${Number(issueNumber)}`);
+}
+
+export function issueDetailPath(rec) {
+  if (!rec?.selected_repository_id || !Number.isSafeInteger(rec.issue_number) || rec.issue_number < 1) return null;
+  return `/repositories/${encodeURIComponent(rec.selected_repository_id)}/issues/${rec.issue_number}`;
 }

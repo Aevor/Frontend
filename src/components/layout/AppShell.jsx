@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { getSelectedRepositories } from "../../api/repositories";
 import { SYNC_RESOURCES } from "../../api/sync";
 import { useApiResource } from "../../hooks/useApiResource";
-import { NavLink, Outlet } from "react-router";
+import { clearAuthToken } from "../../api/client";
+import { NavLink, Outlet, useNavigate } from "react-router";
 import { useSyncStatus } from "../../hooks/useSyncStatus";
 import styles from "./AppShell.module.css";
 
@@ -15,6 +16,7 @@ const NAV_LINKS = [
 ];
 
 export function AppShell() {
+  const navigate = useNavigate();
   const { results, startSync } = useSyncStatus();
   const { data, loading, error, refetch } = useApiResource(getSelectedRepositories);
   const [repositoryId, setRepositoryId] = useState("");
@@ -45,6 +47,7 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        <button type="button" onClick={() => { clearAuthToken(); navigate("/", { replace: true }); }}>Sign out</button>
         <div className={styles.syncStatus}>
           <select aria-label="Repository to sync" value={selectedId} onChange={(e) => setRepositoryId(e.target.value)} disabled={loading}>
             <option value="">Select repository</option>
