@@ -21,6 +21,7 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/skills" element={<Skills />} />
           <Route path="/recommendations" element={<Recommendations />} />
+          <Route path="/repositories/:repositoryId/issues/:issueNumber" element={<IssueDetails />} />
           <Route path="/issues/:id" element={<IssueDetails />} />
           <Route path="/repositories/:id" element={<RepositoryWorkspace />} />
           <Route path="/profile" element={<Profile />} />

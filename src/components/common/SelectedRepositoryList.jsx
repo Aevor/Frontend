@@ -29,7 +29,7 @@ export function SelectedRepositoryList() {
     setDeletingId(id);
     try {
       await removeSelectedRepository(id);
-      await refetch();
+      window.dispatchEvent(new Event("aevor:repositories-changed"));
     } catch (err) {
       alert("Failed to remove repository: " + (err.message || "Unknown error"));
     } finally {

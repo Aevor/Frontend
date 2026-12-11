@@ -10,7 +10,7 @@ export function Repositories() {
   const { data, loading, error, refetch } = useApiResource(getRepositories);
   const [expandedId, setExpandedId] = useState(null);
   const [additionalRepositories, setAdditionalRepositories] = useState([]);
-  const [nextCursor, setNextCursor] = useState(null);
+  const [nextPageNumber, setNextPageNumber] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(null);
   const repositories = data?.repositories || [];
@@ -18,18 +18,18 @@ export function Repositories() {
 
   useEffect(() => {
     setAdditionalRepositories([]);
-    setNextCursor(data?.next_cursor || null);
+    setNextPageNumber(data?.has_more ? data.page + 1 : null);
     setLoadMoreError(null);
   }, [data]);
 
   async function handleLoadMore() {
-    if (!nextCursor || loadingMore) return;
+    if (!nextPageNumber || loadingMore) return;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const nextPage = await getRepositories(nextCursor);
+      const nextPage = await getRepositories(nextPageNumber);
       setAdditionalRepositories((current) => [...current, ...(nextPage.repositories || [])]);
-      setNextCursor(nextPage.next_cursor || null);
+      setNextPageNumber(nextPage.has_more ? nextPage.page + 1 : null);
     } catch (err) {
       setLoadMoreError(err);
     } finally {
@@ -69,11 +69,11 @@ export function Repositories() {
                   }
                 }}
               >
-                <span className={styles.colRepo}>{repo.full_name || repo.fullName}</span>
-                <span className={styles.colLang}>{repo.default_branch || repo.language || "—"}</span>
-                <span className={`${styles.colNum} ${styles.count}`}>{repo.access || "—"}</span>
+                <span className={styles.colRepo}>{repo.full_name}</span>
+                <span className={styles.colLang}>{repo.default_branch || "—"}</span>
+                <span className={`${styles.colNum} ${styles.count}`}>{repo.private ? "Private" : "Public"}</span>
                 <span className={`${styles.colNum} ${styles.count}`}>
-                  {repo.owner?.login || repo.owner || "—"}
+                  {repo.owner_login || "—"}
                 </span>
                 <span className={styles.colExpand}>{expandedId === repo.id ? "▴" : "▾"}</span>
               </div>
@@ -81,13 +81,13 @@ export function Repositories() {
                 <div className={styles.expanded}>
                   <p className={styles.description}>{repo.description || "No description provided."}</p>
                   <p className={styles.contributors}>
-                    {(repo.link || repo.html_url || repo.url) ? (
+                    {(repo.html_url) ? (
                       <a
-                        href={repo.link || repo.html_url || repo.url}
+                        href={repo.html_url}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        {repo.link || repo.html_url || repo.url}
+                        {repo.html_url}
                       </a>
                     ) : "Repository link unavailable."}
                   </p>
@@ -98,13 +98,13 @@ export function Repositories() {
         </div>
       )}
       {loadMoreError && <ErrorState message={loadMoreError.message} onRetry={handleLoadMore} />}
-      {nextCursor && (
+      {nextPageNumber && (
         <button type="button" onClick={handleLoadMore} disabled={loadingMore}>
           {loadingMore ? "Loading..." : "Load more repositories"}
         </button>
       )}
       <p className={styles.note}>
-        Expanding a row shows description and contributors — read-through, not a stored table.
+        Expand a row to see its description and GitHub link.
       </p>
     </div>
   );
