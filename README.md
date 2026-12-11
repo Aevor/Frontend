@@ -1,16 +1,38 @@
-# React + Vite
+# Aevor Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React/Vite client uses the separate [Aevor Platform](https://github.com/Aevor/platform) Go API. Use Node.js 24 and npm. Platform authenticates GitHub users and issues an Aevor session token; the browser never receives the upstream GitHub credential.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm ci
+npm run dev
+```
 
-## React Compiler
+The app uses `http://localhost:8080` as the API base URL by default. To use
+another API, create `.env.local` and set `VITE_API_BASE_URL`. Set
+`VITE_USE_MOCKS=true` to run the frontend without an API.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Validation
 
-## Expanding the Oxlint configuration
+```sh
+npm run lint
+npm run test:run
+npm run build
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Repository and sync contracts
+
+GET /repositories returns page, per_page, has_more and repositories. Selection
+posts a numeric github_repository_id to /repositories; subsequent operations
+use the selected repository UUID, not the GitHub ID. Preparation currently
+calls clone and then index because Platform does not register a /prepare route.
+The sync selector calls the repository-scoped issues, pull-requests and commits
+sync endpoints. It displays the returned count and does not poll fictional
+global endpoints. Tests mock the API and do not need GitHub or Gemini keys.
+
+## Session and issue details
+
+Requires Platform PR #126 (deploy both contracts together). OAuth redirects with a short-lived code, exchanges it through POST /auth/session/exchange, and removes the query before waiting for the response. The API token stays in local storage for bearer authentication. Confirmed session expiry and sign-out clear local credentials; server-side token revocation is not provided. Do not log callback query strings. Mock mode has an explicit local sign-in button.
+
+Recommendations now link by selected_repository_id and issue_number. The detail page fetches one actual issue from GET /repositories/:id/issues/:number and renders only returned fields. Unranked synced candidates do not display fabricated skill scores or difficulty. Invalid or missing GitHub URLs are never linked.

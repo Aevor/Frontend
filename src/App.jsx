@@ -7,7 +7,6 @@ import { Dashboard } from "./pages/Dashboard";
 import { Skills } from "./pages/Skills";
 import { Recommendations } from "./pages/Recommendations";
 import { IssueDetails } from "./pages/IssueDetails";
-import { AuthCallback } from "./pages/AuthCallback";
 import { RepositoryWorkspace } from "./pages/RepositoryWorkspace";
 import { Profile } from "./pages/Profile";
 import { Repositories } from "./pages/Repositories";
@@ -22,10 +21,12 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/skills" element={<Skills />} />
           <Route path="/recommendations" element={<Recommendations />} />
+          <Route path="/repositories/:repositoryId/issues/:issueNumber" element={<IssueDetails />} />
           <Route path="/issues/:id" element={<IssueDetails />} />
           <Route path="/repositories/:id" element={<RepositoryWorkspace />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/repositories" element={<Repositories />} />
+          <Route path="*" element={<div>Page not found.</div>} />
         </Route>
       </Route>
     </Routes>

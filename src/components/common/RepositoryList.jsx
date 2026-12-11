@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { getRepositories, selectRepository, prepareRepository } from "../../api/repositories";
 import { useApiResource } from "../../hooks/useApiResource";
 import { LoadingSkeleton } from "./LoadingSkeleton";
@@ -7,7 +7,9 @@ import { ErrorState } from "./ErrorState";
 import styles from "./RepositoryList.module.css";
 
 export function RepositoryList() {
-  const { data, loading, error, refetch } = useApiResource(getRepositories);
+  const [page, setPage] = useState(1);
+  const loadPage = useCallback(() => getRepositories(page), [page]);
+  const { data, loading, error, refetch } = useApiResource(loadPage);
   const [selectingId, setSelectingId] = useState(null);
 
   async function handleSelect(id) {
@@ -16,7 +18,8 @@ export function RepositoryList() {
       const selected = await selectRepository(id);
       const selectedId = selected.id;
       
-      // Trigger the preparation pipeline
+      // Selection is persisted independently of workspace preparation.
+      window.dispatchEvent(new Event("aevor:repositories-changed"));
       await prepareRepository(selectedId);
       
       alert("Repository selected and prepared successfully!");
@@ -53,10 +56,21 @@ export function RepositoryList() {
         {repos.map((repo) => (
           <div key={repo.id} className={styles.card}>
             <div className={styles.header}>
-              <a href={repo.html_url} target="_blank" rel="noopener noreferrer" className={styles.repoLink}>
+              <a
+                href={repo.html_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.repoLink}
+              >
                 {repo.full_name}
               </a>
-              <span className={`${styles.badge} ${repo.private ? styles.badgePrivate : styles.badgePublic}`}>
+              <span
+                className={`${styles.badge} ${
+                  repo.private
+                    ? styles.badgePrivate
+                    : styles.badgePublic
+                }`}
+              >
                 {repo.private ? "Private" : "Public"}
               </span>
             </div>
@@ -65,7 +79,7 @@ export function RepositoryList() {
               <button 
                 className={styles.selectButton} 
                 onClick={() => handleSelect(repo.id)}
-                disabled={selectingId === repo.id}
+                disabled={selectingId !== null}
               >
                 {selectingId === repo.id ? "Preparing..." : "Select Repository"}
               </button>
@@ -73,6 +87,11 @@ export function RepositoryList() {
           </div>
         ))}
       </div>
+      <nav aria-label="Repository pages">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <span> Page {page} </span>
+        <button disabled={!data?.has_more} onClick={() => setPage(page + 1)}>Next</button>
+      </nav>
     </div>
   );
 }

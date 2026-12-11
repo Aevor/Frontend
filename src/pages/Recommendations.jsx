@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useApiResource } from "../hooks/useApiResource";
+import { issueDetailPath } from "../api/issues";
 import { getRecommendations } from "../api/recommendations";
 import { LoadingSkeleton } from "../components/common/LoadingSkeleton";
 import { EmptyState } from "../components/common/EmptyState";
@@ -12,7 +13,7 @@ export function Recommendations() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Recommended for you</h1>
+        <h1 className={styles.title}>Open issue candidates</h1>
         <button className={styles.filterButton}>Filters ▾</button>
       </div>
 
@@ -26,7 +27,7 @@ export function Recommendations() {
       {error && <ErrorState onRetry={refetch} />}
 
       {recommendations?.length === 0 && (
-        <EmptyState message="No recommendations yet — we need a bit more contribution evidence first." />
+        <EmptyState message="No synced open issues yet — select and sync a repository." />
       )}
 
       {recommendations?.length > 0 && (
@@ -38,21 +39,19 @@ export function Recommendations() {
                   <p className={styles.cardTitle}>{rec.title}</p>
                   <div className={styles.metaRow}>
                     <span>{rec.repository}</span>
-                    <span>{rec.difficulty}</span>
+                    {rec.difficulty && <span>{rec.difficulty}</span>}
                   </div>
                 </div>
-                <span className={styles.score}>{rec.score}</span>
+                {rec.score != null && <span className={styles.score}>{rec.score}</span>}
               </div>
               <div className={styles.chips}>
-                {rec.skills.map((skill) => (
+                {(rec.skills || []).map((skill) => (
                   <span key={skill} className={styles.chip}>{skill}</span>
                 ))}
               </div>
-              <p className={styles.why}>Why: {rec.why}</p>
+              {rec.why && <p className={styles.why}>Why: {rec.why}</p>}
               <div className={styles.ctaRow}>
-                <Link to={`/issues/${rec.id}`} className={styles.cta}>
-                  View Issue
-                </Link>
+                {issueDetailPath(rec) ? <Link to={issueDetailPath(rec)} className={styles.cta}>View Issue</Link> : <span>Issue details unavailable</span>}
               </div>
             </div>
           ))}

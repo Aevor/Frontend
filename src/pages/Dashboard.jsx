@@ -82,13 +82,13 @@ export function Dashboard() {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Recommended for you</h2>
+          <h2 className={styles.sectionTitle}>Open issue candidates</h2>
           <Link to="/recommendations" className={styles.viewAll}>View all</Link>
         </div>
         {recommendations.loading && <LoadingSkeleton height={90} />}
         {recommendations.error && <ErrorState onRetry={recommendations.refetch} />}
         {recommendations.data?.length === 0 && (
-          <EmptyState message="No recommendations yet — we need a bit more contribution evidence first." />
+          <EmptyState message="No synced open issues yet — select and sync a repository." />
         )}
         {recommendations.data?.length > 0 && (
           <div className={styles.recRow}>
@@ -97,7 +97,7 @@ export function Dashboard() {
                 <p className={styles.recTitle}>{rec.title}</p>
                 <div className={styles.recMeta}>
                   <span>{rec.repository}</span>
-                  <span className={styles.recScore}>{rec.score}</span>
+                  {rec.score != null && <span className={styles.recScore}>{rec.score}</span>}
                 </div>
               </div>
             ))}
