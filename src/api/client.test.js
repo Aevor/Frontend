@@ -11,6 +11,7 @@ function mockFetchOnce({ ok = true, status = 200, body = "" }) {
 
 describe("apiClient", () => {
   beforeEach(() => {
+    clearAuthToken();
     localStorage.clear();
   });
 
@@ -65,6 +66,16 @@ describe("apiClient", () => {
       name: "ApiError",
       status: 0,
     });
+  });
+
+  it("clears a confirmed expired session but preserves GitHub permission failures", async () => {
+    setAuthToken("session");
+    mockFetchOnce({ ok: false, status: 401, body: JSON.stringify({ error: "github_token_invalid" }) });
+    await expect(apiClient.get("/repo")).rejects.toMatchObject({ status: 401 });
+    expect(getAuthToken()).toBe("session");
+    mockFetchOnce({ ok: false, status: 401, body: JSON.stringify({ error: "unauthorized" }) });
+    await expect(apiClient.get("/users/me")).rejects.toMatchObject({ status: 401 });
+    expect(getAuthToken()).toBeNull();
   });
 
   it("clearAuthToken actually removes the stored token", () => {
