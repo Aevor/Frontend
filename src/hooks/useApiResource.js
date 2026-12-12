@@ -4,8 +4,17 @@ export function useApiResource(fetchFn) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [previousFetchFn, setPreviousFetchFn] = useState(() => fetchFn);
   const requestId = useRef(0);
   const mounted = useRef(false);
+
+  // Reset before consumers commit the previous resource's state.
+  if (fetchFn !== previousFetchFn) {
+    setPreviousFetchFn(() => fetchFn);
+    setData(null);
+    setLoading(true);
+    setError(null);
+  }
 
   const load = useCallback((showLoading = true) => {
     const currentRequest = ++requestId.current;
@@ -33,7 +42,6 @@ export function useApiResource(fetchFn) {
 
   useEffect(() => {
     mounted.current = true;
-    setData(null);
     load();
     return () => {
       mounted.current = false;
