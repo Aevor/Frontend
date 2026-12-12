@@ -33,7 +33,8 @@ export function useApiResource(fetchFn) {
 
   useEffect(() => {
     mounted.current = true;
-    load(false);
+    setData(null);
+    load();
     return () => {
       mounted.current = false;
       requestId.current += 1;
